@@ -23,10 +23,10 @@ const postBodySchema = z.object({
 
 export async function GET(request: NextRequest) {
     return apiHandler(async () => {
+        await connection();
         const denied = await requireSession();
         if (denied) return denied;
 
-        await connection();
         const searchParams = Object.fromEntries(request.nextUrl.searchParams);
         const { chatId, limit, cursor, type, search } = getQuerySchema.parse(searchParams);
 

@@ -11,10 +11,10 @@ const deleteSchema = z.object({
 
 export async function GET() {
     return apiHandler(async () => {
+        await connection();
         const denied = await requireSession();
         if (denied) return denied;
 
-        await connection();
         const sessions = await prisma.session.findMany({
             orderBy: { updatedAt: 'desc' }
         });

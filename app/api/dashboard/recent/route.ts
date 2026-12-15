@@ -6,10 +6,10 @@ import { connection } from "next/server";
 
 export async function GET() {
     return apiHandler(async () => {
+        await connection();
         const denied = await requireSession();
         if (denied) return denied;
 
-        await connection();
         const data = await getRecentActivity();
         return NextResponse.json(data);
     });

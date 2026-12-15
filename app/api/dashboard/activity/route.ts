@@ -6,10 +6,10 @@ import { connection } from "next/server";
 
 export async function GET() {
     return apiHandler(async () => {
+        await connection();
         const denied = await requireSession();
         if (denied) return denied;
 
-        await connection();
         // Fetch last 7 days AUTH activity
         const result = await prisma.$queryRaw<{ date: Date, count: bigint }[]>`
             SELECT DATE_TRUNC('day', created_at) as date, COUNT(*)::int as count 
