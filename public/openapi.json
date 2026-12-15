@@ -3,14 +3,15 @@
   "info": {
     "title": "WhatsApp Reverse Auth API",
     "version": "1.0.0",
-    "description": "Interactive documentation for the WhatsApp automation system."
+    "description": "Interactive documentation for the WhatsApp automation system.\n\nAuthentication: the challenge endpoints (`/api/auth/challenge`) are for server-to-server use and take the key from the `API_KEY` environment variable, sent as `Authorization: Bearer <key>` or `x-api-key: <key>`. A signed-in dashboard session is accepted there too. If `API_KEY` is not set, key authentication is disabled and only a session works. All other endpoints require a signed-in dashboard session. Requests without valid credentials get `401`."
   },
+  "security": [{ "sessionCookie": [] }],
   "paths": {
     "/api/sessions": {
       "get": {
         "summary": "List all sessions",
         "tags": ["Sessions"],
-        "responses": { "200": { "description": "Successful response" } }
+        "responses": { "200": { "description": "Successful response" }, "401": { "$ref": "#/components/responses/Unauthorized" } }
       },
       "delete": {
         "summary": "Delete a session",
@@ -18,7 +19,7 @@
         "parameters": [
           { "name": "sessionId", "in": "query", "required": true, "schema": { "type": "string" } }
         ],
-        "responses": { "200": { "description": "Successful response" } }
+        "responses": { "200": { "description": "Successful response" }, "401": { "$ref": "#/components/responses/Unauthorized" } }
       }
     },
     "/api/chats": {
@@ -30,7 +31,7 @@
           { "name": "limit", "in": "query", "schema": { "type": "integer", "default": 20 } },
           { "name": "cursor", "in": "query", "schema": { "type": "string" } }
         ],
-        "responses": { "200": { "description": "Successful response" } }
+        "responses": { "200": { "description": "Successful response" }, "401": { "$ref": "#/components/responses/Unauthorized" } }
       }
     },
     "/api/messages": {
@@ -42,7 +43,7 @@
           { "name": "limit", "in": "query", "schema": { "type": "integer", "default": 50 } },
           { "name": "cursor", "in": "query", "schema": { "type": "string" } }
         ],
-        "responses": { "200": { "description": "Successful response" } }
+        "responses": { "200": { "description": "Successful response" }, "401": { "$ref": "#/components/responses/Unauthorized" } }
       },
       "post": {
         "summary": "Send a message",
@@ -62,7 +63,7 @@
             }
           }
         },
-        "responses": { "200": { "description": "Successful response" } }
+        "responses": { "200": { "description": "Successful response" }, "401": { "$ref": "#/components/responses/Unauthorized" } }
       }
     },
     "/api/search": {
@@ -73,24 +74,27 @@
           { "name": "sessionId", "in": "query", "required": true, "schema": { "type": "string" } },
           { "name": "query", "in": "query", "required": true, "schema": { "type": "string" } }
         ],
-        "responses": { "200": { "description": "Successful response" } }
+        "responses": { "200": { "description": "Successful response" }, "401": { "$ref": "#/components/responses/Unauthorized" } }
       }
     },
     "/api/auth/challenge": {
       "get": {
         "summary": "Check challenge status",
         "tags": ["Auth"],
+        "security": [{ "bearerAuth": [] }, { "apiKeyHeader": [] }, { "sessionCookie": [] }],
         "parameters": [
           { "name": "token", "in": "query", "required": true, "schema": { "type": "string" } }
         ],
         "responses": {
           "200": { "description": "Challenge status returned" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
           "404": { "description": "Challenge not found or expired" }
         }
       },
       "post": {
         "summary": "Generate an authentication challenge",
         "tags": ["Auth"],
+        "security": [{ "bearerAuth": [] }, { "apiKeyHeader": [] }, { "sessionCookie": [] }],
         "requestBody": {
           "content": {
             "application/json": {
@@ -120,7 +124,8 @@
                 }
               }
             }
-          }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" }
         }
       }
     },
@@ -128,21 +133,52 @@
       "get": {
         "summary": "Get dashboard summary statistics",
         "tags": ["Dashboard"],
-        "responses": { "200": { "description": "Successful response" } }
+        "responses": { "200": { "description": "Successful response" }, "401": { "$ref": "#/components/responses/Unauthorized" } }
       }
     },
     "/api/dashboard/activity": {
       "get": {
         "summary": "Get activity chart data",
         "tags": ["Dashboard"],
-        "responses": { "200": { "description": "Successful response" } }
+        "responses": { "200": { "description": "Successful response" }, "401": { "$ref": "#/components/responses/Unauthorized" } }
       }
     },
     "/api/dashboard/recent": {
       "get": {
         "summary": "Get recent activity messages",
         "tags": ["Dashboard"],
-        "responses": { "200": { "description": "Successful response" } }
+        "responses": { "200": { "description": "Successful response" }, "401": { "$ref": "#/components/responses/Unauthorized" } }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "The value of the API_KEY environment variable."
+      },
+      "apiKeyHeader": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "x-api-key",
+        "description": "The value of the API_KEY environment variable."
+      },
+      "sessionCookie": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "authjs.session-token",
+        "description": "Dashboard session set by signing in at /auth/login (named __Secure-authjs.session-token over HTTPS)."
+      }
+    },
+    "responses": {
+      "Unauthorized": {
+        "description": "Missing or invalid credentials",
+        "content": {
+          "application/json": {
+            "schema": { "type": "object", "properties": { "error": { "type": "string", "example": "Unauthorized" } } }
+          }
+        }
       }
     }
   }
