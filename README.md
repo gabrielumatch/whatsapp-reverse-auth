@@ -19,7 +19,7 @@ SMS one-time codes cost money per message, depend on local carriers, and often f
 
 ## API authentication
 
-Every `/api/*` route checks credentials in its handler:
+Each `/api/*` route handler checks access itself:
 
 | Routes | Accepts |
 | --- | --- |
