@@ -1,7 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import Redis from "ioredis";
+import { requireSession } from "@/lib/api-auth";
 
 export async function GET(req: NextRequest) {
+  const denied = await requireSession();
+  if (denied) return denied;
+
   // Create a dedicated Redis client for this subscription
   const redisUrl = process.env.REDIS_URL || 'redis://localhost:6379';
   const subscriber = new Redis(redisUrl);

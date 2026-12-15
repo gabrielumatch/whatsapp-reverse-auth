@@ -4,6 +4,7 @@ import { getMessages } from "@/lib/data/get-messages";
 import { mapMessageToDto } from "@/lib/mappers";
 import { z } from "zod";
 import { apiHandler } from "@/lib/api-handler";
+import { requireSession } from "@/lib/api-auth";
 import { connection } from "next/server";
 
 const getQuerySchema = z.object({
@@ -22,6 +23,9 @@ const postBodySchema = z.object({
 
 export async function GET(request: NextRequest) {
     return apiHandler(async () => {
+        const denied = await requireSession();
+        if (denied) return denied;
+
         await connection();
         const searchParams = Object.fromEntries(request.nextUrl.searchParams);
         const { chatId, limit, cursor, type, search } = getQuerySchema.parse(searchParams);
@@ -38,6 +42,9 @@ export async function GET(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
     return apiHandler(async () => {
+        const denied = await requireSession();
+        if (denied) return denied;
+
         const body = await request.json();
         const { chat_id, session_id, content } = postBodySchema.parse(body);
 

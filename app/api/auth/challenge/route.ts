@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { apiHandler } from "@/lib/api-handler";
+import { requireApiKeyOrSession } from "@/lib/api-auth";
 import { z } from "zod";
 import { ChallengeManager } from "@/lib/auth/challenge-manager";
 import { getActiveSessionId } from "@/lib/data/get-active-session";
@@ -16,6 +17,9 @@ const getChallengeSchema = z.object({
 
 export async function GET(request: NextRequest) {
     return apiHandler(async () => {
+        const denied = await requireApiKeyOrSession(request);
+        if (denied) return denied;
+
         const searchParams = Object.fromEntries(request.nextUrl.searchParams);
         const { token } = getChallengeSchema.parse(searchParams);
 
@@ -31,6 +35,9 @@ export async function GET(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
     return apiHandler(async () => {
+        const denied = await requireApiKeyOrSession(request);
+        if (denied) return denied;
+
         const body = await request.json();
         const { metadata, ttl } = createChallengeSchema.parse(body);
 

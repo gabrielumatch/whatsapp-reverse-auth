@@ -1,10 +1,14 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { apiHandler } from "@/lib/api-handler";
+import { requireSession } from "@/lib/api-auth";
 import { connection } from "next/server";
 
 export async function GET() {
     return apiHandler(async () => {
+        const denied = await requireSession();
+        if (denied) return denied;
+
         await connection();
         // Fetch last 7 days AUTH activity
         const result = await prisma.$queryRaw<{ date: Date, count: bigint }[]>`

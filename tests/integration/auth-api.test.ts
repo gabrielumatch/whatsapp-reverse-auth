@@ -1,7 +1,12 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { GET, POST } from '../../app/api/auth/challenge/route';
 import { NextRequest } from 'next/server';
 import { ChallengeManager } from '../../lib/auth/challenge-manager';
+
+vi.mock('@/auth', () => ({ auth: vi.fn().mockResolvedValue(null) }));
+
+const API_KEY = 'test-api-key';
+const authHeaders = { authorization: `Bearer ${API_KEY}` };
 
 // Mock ChallengeManager
 vi.mock('@/lib/auth/challenge-manager', () => ({
@@ -27,6 +32,11 @@ vi.mock('@/lib/prisma', () => ({
 describe('Auth API Integration', () => {
     beforeEach(() => {
         vi.clearAllMocks();
+        vi.stubEnv('API_KEY', API_KEY);
+    });
+
+    afterEach(() => {
+        vi.unstubAllEnvs();
     });
 
     it('POST should create a challenge', async () => {
@@ -39,6 +49,7 @@ describe('Auth API Integration', () => {
 
         const req = new NextRequest('http://localhost/api/auth/challenge', {
             method: 'POST',
+            headers: authHeaders,
             body: JSON.stringify({ metadata: { userId: 1 } })
         });
 
@@ -58,7 +69,7 @@ describe('Auth API Integration', () => {
             status: 'verified'
         });
 
-        const req = new NextRequest('http://localhost/api/auth/challenge?token=ABC12345');
+        const req = new NextRequest('http://localhost/api/auth/challenge?token=ABC12345', { headers: authHeaders });
         const res = await GET(req);
         const data = await res.json();
 
@@ -70,7 +81,7 @@ describe('Auth API Integration', () => {
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         (ChallengeManager.get as any).mockResolvedValue(null);
 
-        const req = new NextRequest('http://localhost/api/auth/challenge?token=INVALID_TOKEN');
+        const req = new NextRequest('http://localhost/api/auth/challenge?token=INVALID_TOKEN', { headers: authHeaders });
         const res = await GET(req);
 
         expect(res.status).toBe(404);

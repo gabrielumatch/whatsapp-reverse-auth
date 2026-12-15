@@ -1,7 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import Redis from "ioredis";
+import { requireSession } from "@/lib/api-auth";
 
 export async function GET(req: NextRequest) {
+  const denied = await requireSession();
+  if (denied) return denied;
+
   const searchParams = req.nextUrl.searchParams;
   const chatId = searchParams.get("chatId");
 

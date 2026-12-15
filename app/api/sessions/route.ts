@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { z } from "zod";
 import { apiHandler } from "@/lib/api-handler";
+import { requireSession } from "@/lib/api-auth";
 import { connection } from "next/server";
 
 const deleteSchema = z.object({
@@ -10,6 +11,9 @@ const deleteSchema = z.object({
 
 export async function GET() {
     return apiHandler(async () => {
+        const denied = await requireSession();
+        if (denied) return denied;
+
         await connection();
         const sessions = await prisma.session.findMany({
             orderBy: { updatedAt: 'desc' }
@@ -20,6 +24,9 @@ export async function GET() {
 
 export async function DELETE(request: NextRequest) {
     return apiHandler(async () => {
+        const denied = await requireSession();
+        if (denied) return denied;
+
         const searchParams = Object.fromEntries(request.nextUrl.searchParams);
         const { sessionId } = deleteSchema.parse(searchParams);
 

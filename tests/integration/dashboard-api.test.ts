@@ -4,6 +4,10 @@ import { GET as getActivity } from '../../app/api/dashboard/activity/route';
 import { GET as getRecent } from '../../app/api/dashboard/recent/route';
 import { prisma } from '@/lib/prisma';
 
+vi.mock('@/auth', () => ({
+    auth: vi.fn().mockResolvedValue({ user: { email: 'admin@example.com' } })
+}));
+
 // Mock Prisma
 vi.mock('@/lib/prisma', () => ({
     prisma: {
