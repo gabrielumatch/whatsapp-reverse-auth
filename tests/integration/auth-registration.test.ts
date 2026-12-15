@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { POST } from '../../app/api/auth/register/route';
 import { NextRequest } from 'next/server';
 import { prisma } from '@/lib/prisma';
@@ -9,6 +9,7 @@ vi.mock('@/lib/prisma', () => ({
         user: {
             findUnique: vi.fn(),
             create: vi.fn(),
+            count: vi.fn(),
         }
     }
 }));
@@ -22,6 +23,12 @@ vi.mock('bcryptjs', () => ({
 describe('Auth Registration API', () => {
     beforeEach(() => {
         vi.clearAllMocks();
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        (prisma.user.count as any).mockResolvedValue(0); // no accounts yet
+    });
+
+    afterEach(() => {
+        vi.unstubAllEnvs();
     });
 
     it('should create a new user successfully', async () => {
@@ -88,5 +95,38 @@ describe('Auth Registration API', () => {
 
         const res = await POST(req);
         expect(res.status).toBe(400);
+    });
+    it('should return 403 once an account exists', async () => {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        (prisma.user.count as any).mockResolvedValue(1);
+
+        const req = new NextRequest('http://localhost/api/auth/register', {
+            method: 'POST',
+            body: JSON.stringify({ email: 'second@example.com', password: 'password123' })
+        });
+
+        const res = await POST(req);
+
+        expect(res.status).toBe(403);
+        expect(prisma.user.create).not.toHaveBeenCalled();
+    });
+
+    it('should allow more accounts when ALLOW_REGISTRATION=true', async () => {
+        vi.stubEnv('ALLOW_REGISTRATION', 'true');
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        (prisma.user.count as any).mockResolvedValue(1);
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        (prisma.user.findUnique as any).mockResolvedValue(null);
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        (prisma.user.create as any).mockResolvedValue({ id: 'user_2', email: 'second@example.com', name: null });
+
+        const req = new NextRequest('http://localhost/api/auth/register', {
+            method: 'POST',
+            body: JSON.stringify({ email: 'second@example.com', password: 'password123' })
+        });
+
+        const res = await POST(req);
+
+        expect(res.status).toBe(200);
     });
 });

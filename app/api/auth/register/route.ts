@@ -15,6 +15,13 @@ export async function POST(request: NextRequest) {
         const body = await request.json();
         const { email, password, name } = registerSchema.parse(body);
 
+        // Sign-up creates the first admin account. After that it is closed
+        // unless ALLOW_REGISTRATION=true, since any account can read the
+        // inbox and send messages as the bot.
+        if (process.env.ALLOW_REGISTRATION !== "true" && (await prisma.user.count()) > 0) {
+            return NextResponse.json({ error: "Registration is closed" }, { status: 403 });
+        }
+
         const existingUser = await prisma.user.findUnique({
             where: { email }
         });
